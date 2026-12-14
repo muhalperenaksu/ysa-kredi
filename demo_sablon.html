@@ -1,0 +1,96 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kredi Başvurusu — YSA Demosu</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5f6;color:#142637;font:16px system-ui,sans-serif}header{padding:46px max(24px,calc((100vw - 1000px)/2));background:#142637;color:#fff}h1{font-size:clamp(2rem,5vw,3.25rem);margin:0}header p{color:#cce6e3;margin-bottom:0}main{max-width:1048px;margin:auto;padding:28px 24px}section{padding:26px;background:white;border:1px solid #d6e1e4;border-radius:15px;margin-bottom:16px}h2{margin-top:0}button,.file{display:inline-block;font:inherit;font-weight:650;background:#006c67;color:white;border:0;border-radius:8px;padding:11px 16px;cursor:pointer;margin:5px 8px 5px 0}button.secondary{color:#006c67;background:#e2f3ef}button:focus-visible,.file:focus-within{outline:3px solid #397bcb;outline-offset:3px}.file input{width:1px;height:1px;position:absolute;opacity:0}#status{min-height:24px}.error{color:#a52333}.results{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:9px;text-align:left;border-bottom:1px solid #d6e1e4}th{background:#e2f3ef}code{overflow-wrap:anywhere}small{color:#486270}details{margin-top:12px}
+</style></head><body><header><h1>Kredi başvurusu onay tahmini</h1><p>Yapay Sinir Ağları · Sentetik veri üzerinde sınıf tahmini</p></header><main>
+<section><h2>Başvuru dosyası</h2><p>Her satır bir başvuruyu temsil eder. UTF-8 CSV yükleyebilir veya hazır örnekleri deneyebilirsin.</p>
+<label class="file">CSV yükle<input type="file" id="upload" accept=".csv,text/csv" aria-label="Başvuru CSV dosyasını yükle"></label><button id="example" class="secondary">Örnekleri çalıştır</button>
+<details><summary>Beklenen sütunlar</summary><code id="schema"></code></details><p id="status" role="status" aria-live="polite"></p></section>
+<section id="report" hidden><h2>Tahminler</h2><div class="results"><table><thead><tr><th>Satır</th><th>Tahmin</th><th>Modelin onay olasılığı</th></tr></thead><tbody id="rows"></tbody></table></div><p><small>Model çıktıları sentetik ders verisi kapsamındadır.</small></p></section>
+</main><script>
+const model=__MODEL__;
+const example=__EXAMPLE__;
+const expected=Object.keys(model.spec).filter(k=>k!=='loan_income_ratio');
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+
+function parseCSV(text) {
+  text=text.replace(/^\uFEFF/,'');
+  const first=text.split(/\r?\n/,1)[0];
+  const separator=first.includes(';')&&!first.includes(',')?';':',';
+  const rows=[]; let record=[], field='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){
+      if(quoted && text[i+1]==='"'){field+='"';i++;}
+      else if(!quoted && field.trim()) throw Error('CSV tırnak biçimi hatalı.');
+      else quoted=!quoted;
+    }else if(!quoted && (ch===separator || ch==='\n' || ch==='\r')){
+      record.push(field.trim());field='';
+      if(ch!==separator){
+        if(ch==='\r'&&text[i+1]==='\n')i++;
+        if(record.some(Boolean)) rows.push(record);
+        record=[];
+      }
+    }else field+=ch;
+  }
+  if(quoted) throw Error('CSV dosyasında kapanmamış tırnak var.');
+  record.push(field.trim());
+  if(record.some(Boolean)) rows.push(record);
+  return rows;
+}
+
+function predictCSV(text){
+  const [heads,...data]=parseCSV(text);
+  if(!heads || !data.length) throw Error('Başlık ve en az bir veri satırı gerekli.');
+  if(new Set(heads).size!==heads.length) throw Error('Tekrarlanan sütun var.');
+  const absent=expected.filter(k=>!heads.includes(k));
+  if(absent.length) throw Error('Eksik sütun: '+absent.join(', '));
+  const [w,b,u,v]=model.weights;
+  return data.map((row,idx)=>{
+    if(row.length!==heads.length) throw Error((idx+2)+'. satırdaki sütun sayısı hatalı.');
+    const sample=Object.fromEntries(heads.map((k,i)=>[k,row[i]]));
+    const inputs=[];
+    for(const [k,s] of Object.entries(model.spec)){
+      if(Array.isArray(s)){
+        const option=s.find(o=>o.toLowerCase()===sample[k].toLowerCase());
+        if(!option) throw Error((idx+2)+'. satırda '+k+' alanı geçersiz.');
+        inputs.push(...s.map(o=>Number(o===option)));
+      }else{
+        const n=k==='loan_income_ratio'?Number(sample.loan_amount)/Number(sample.annual_income):Number(sample[k]);
+        if((k!=='loan_income_ratio'&&!sample[k])||!Number.isFinite(n)||(k==='annual_income'&&n<=0)) throw Error((idx+2)+'. satırda '+k+' alanı geçersiz.');
+        inputs.push((n-s.mean)/s.scale);
+      }
+    }
+    const hidden=b.map((x,j)=>Math.max(0,x+inputs.reduce((a,c,i)=>a+c*w[i][j],0)));
+    const p=1/(1+Math.exp(-Math.min(40,Math.max(-40,dot(hidden,u)+v[0]))));
+    return {label:p>=.5?1:0,p};
+  });
+}
+
+const get=(id)=>document.getElementById(id);
+if(typeof document!=='undefined'){
+  get('schema').textContent=expected.join(', ');
+  function run(text){
+    const status=get('status'), report=get('report'), rows=get('rows');
+    status.className='';report.hidden=true;rows.replaceChildren();
+    try{
+      const results=predictCSV(text);
+      const formatter=new Intl.NumberFormat('tr-TR',{style:'percent',maximumFractionDigits:1});
+      for(const [i,r] of results.entries()){
+        const tr=document.createElement('tr');
+        for(const value of [i+1,r.label?'Onay':'Ret',formatter.format(r.p)]){
+          const td=document.createElement('td');td.textContent=value;tr.append(td);
+        }
+        rows.append(tr);
+      }
+      status.textContent=results.length+' satır işlendi.';report.hidden=false;
+    }catch(error){
+      status.textContent=error.message;status.className='error';
+    }
+  }
+  get('example').addEventListener('click',()=>run(example));
+  get('upload').addEventListener('change',async(event)=>{
+    const file=event.target.files[0];
+    if(file) run(await file.text());
+    event.target.value='';
+  });
+}
+</script></body></html>

@@ -1,0 +1,7 @@
+age,gender,marital_status,annual_income,loan_amount,credit_score,num_dependents,existing_loans_count,employment_status
+26,Male,Married,70288,6307,512,0,4,Unemployed
+48,Male,Single,129835,43055,649,4,4,Employed
+53,Male,Divorced,70139,38467,746,1,1,Employed
+38,Female,Divorced,64409,24552,346,4,4,Self-employed
+51,Male,Married,139006,29729,675,4,4,Self-employed
+44,Male,Single,58392,6518,375,3,3,Self-employed

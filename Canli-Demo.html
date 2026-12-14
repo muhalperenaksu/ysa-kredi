@@ -1,0 +1,96 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kredi Başvurusu — YSA Demosu</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5f6;color:#142637;font:16px system-ui,sans-serif}header{padding:46px max(24px,calc((100vw - 1000px)/2));background:#142637;color:#fff}h1{font-size:clamp(2rem,5vw,3.25rem);margin:0}header p{color:#cce6e3;margin-bottom:0}main{max-width:1048px;margin:auto;padding:28px 24px}section{padding:26px;background:white;border:1px solid #d6e1e4;border-radius:15px;margin-bottom:16px}h2{margin-top:0}button,.file{display:inline-block;font:inherit;font-weight:650;background:#006c67;color:white;border:0;border-radius:8px;padding:11px 16px;cursor:pointer;margin:5px 8px 5px 0}button.secondary{color:#006c67;background:#e2f3ef}button:focus-visible,.file:focus-within{outline:3px solid #397bcb;outline-offset:3px}.file input{width:1px;height:1px;position:absolute;opacity:0}#status{min-height:24px}.error{color:#a52333}.results{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:9px;text-align:left;border-bottom:1px solid #d6e1e4}th{background:#e2f3ef}code{overflow-wrap:anywhere}small{color:#486270}details{margin-top:12px}
+</style></head><body><header><h1>Kredi başvurusu onay tahmini</h1><p>Yapay Sinir Ağları · Sentetik veri üzerinde sınıf tahmini</p></header><main>
+<section><h2>Başvuru dosyası</h2><p>Her satır bir başvuruyu temsil eder. UTF-8 CSV yükleyebilir veya hazır örnekleri deneyebilirsin.</p>
+<label class="file">CSV yükle<input type="file" id="upload" accept=".csv,text/csv" aria-label="Başvuru CSV dosyasını yükle"></label><button id="example" class="secondary">Örnekleri çalıştır</button>
+<details><summary>Beklenen sütunlar</summary><code id="schema"></code></details><p id="status" role="status" aria-live="polite"></p></section>
+<section id="report" hidden><h2>Tahminler</h2><div class="results"><table><thead><tr><th>Satır</th><th>Tahmin</th><th>Modelin onay olasılığı</th></tr></thead><tbody id="rows"></tbody></table></div><p><small>Model çıktıları sentetik ders verisi kapsamındadır.</small></p></section>
+</main><script>
+const model={"spec": {"age": {"mean": 42.87428571428571, "scale": 12.439047801342419}, "gender": ["Female", "Male"], "marital_status": ["Divorced", "Married", "Single"], "annual_income": {"mean": 82160.42571428571, "scale": 38156.71996664615}, "loan_amount": {"mean": 27106.354285714286, "scale": 12738.935182689616}, "credit_score": {"mean": 577.5542857142857, "scale": 157.9303957767601}, "num_dependents": {"mean": 1.947142857142857, "scale": 1.4227961834331144}, "existing_loans_count": {"mean": 2.0785714285714287, "scale": 1.4135459825905767}, "employment_status": ["Employed", "Self-employed", "Unemployed"], "loan_income_ratio": {"mean": 0.44640942787148136, "scale": 0.3687247774422295}}, "weights": [[[-0.1615931834870461, -0.10478723097231808, 0.2543587149414517, -0.23856988822605155, -0.6851542169799304, 0.22896599689776143, -0.16546285331164587, 0.30618018495910493, 0.24983537131606665, -0.27040969513188995, -0.23056003258038388, -0.23610856201365213, 0.5720909115888493, 0.6148135130650402, 0.29205278424241815, 0.3722574066366653], [0.04913035097421389, -0.07248501869698375, 0.2433235128423746, 0.009058781972406168, 0.22077222612897401, -0.0170210404561515, -0.021978780250328785, 0.2885894292049091, 0.12557597976377205, -0.25067806157668215, -0.09124707132519885, 0.20915386799526767, 0.3169833535794933, 0.07284485830963786, 0.06370157685658831, -0.15775129135040217], [-0.20218618510817876, -0.2652599406768904, 0.4096577662661595, 0.19515229999554712, 0.06876626854335058, -0.3073500303615372, 0.4125489500403771, 0.010328283706933597, 0.3454763637090667, 0.07932749039785847, 0.07747792429789357, 0.3296732674634359, 0.27991254955957623, -0.026413294457689557, -0.05632645105677348, 0.8078558287194978], [-0.13504215642158784, -0.19970869566085273, -0.08769817863973714, -0.16993897624000953, -0.4893634923966011, 0.6251547489807592, 0.298942273057649, 0.6806992076218525, 0.5273426042494263, 0.15362115705701684, -0.0723141226761425, 0.49267945736262153, -0.13134039839985545, -0.24346156719341314, 0.14261262354032905, 0.7293679531027093], [0.30179435154238193, -0.04452885913344713, 0.1344992948998196, 0.07539522194804024, 0.6523618822943782, -0.19694116694805894, -0.13987362449032353, -0.37357210596622686, -0.2896118104853444, 0.21868538536665502, -0.0629058455765072, -0.004384956705533854, -0.007681736332382441, 0.08497289706447288, -0.10197263885008112, 0.09852702116950879], [-0.004063774808588789, -0.1188510312910052, 0.11199944959621644, 0.09893394685111295, -0.1577119532875483, -0.43419774741356804, -0.19565342408988526, -0.47139831743938776, -0.020701082094379628, -0.10547010582075433, 0.10558017605996814, 0.15870304432051893, 0.24561575652027984, 0.030368640461511363, -0.2147300272355637, -0.22737423142249735], [-0.6845455014663343, -0.12545745480382062, -0.42298944449291415, -0.7348630556900079, 0.3857616547980038, 0.46987019404036034, 1.2758037349929998, 0.12982784874030873, -0.1754198743578478, -0.4920657212278997, 0.06872784995037216, 0.3156158556479957, 0.31285868244699533, -0.5365732720145202, -0.11140524582019988, 0.4283226074761082], [-0.558455497385184, 0.4791294679951319, -0.44984582788575705, -0.7756973737513565, 0.39973557182137665, 0.19532699192044595, 0.6069584756932198, 0.5185537654572429, 0.40917648970625636, -0.37144715826345087, -0.05485073961014937, -0.1565339293478369, 0.08549303991805018, -0.4993483460301787, 0.4360429682923867, -0.5964430816294517], [-0.27333041017453313, -1.82200598427164, -0.3470368840718966, -0.03475429743758077, 0.41636953844248203, -0.15304556936866304, -0.5542249991380185, -0.6869154582824222, 0.6310713902505105, -0.007261953124545843, 0.5180178672245593, 1.606644372077502, 0.8543381080164278, -0.5491040993912635, -1.3566593623532366, 0.7968492106214031], [0.1413874309101059, -0.8308650238752481, 0.18649372120357172, 0.12715390634110663, 0.05620604677500351, 0.683969464302615, 0.6850984631365414, -0.5300990360716799, -0.6168271887957792, 0.07377148652403369, 0.1784990871392629, -0.02526584894469965, -0.24024302880921244, 1.188296532788846, -0.22651401276491784, -0.3706642283574399], [-0.1865663302582679, -0.5625284696356826, 1.4116923462571247, 0.09185139263359063, -0.08671541793844192, -0.027512957539698603, 0.6408221057281761, -0.33824844392544295, -0.6548673617099972, 0.2856060020624321, 0.029793019454911834, -0.18583552287559832, -0.5451800993700063, -0.280200673645596, -0.31718758624917015, -0.45679167331643084], [0.34475848376260765, 0.10424555990324855, -0.2470357159241356, 0.06766766437868445, 0.547155504197262, -0.4911905498454162, -0.5893996899854558, 0.9338308219132658, 0.3894132026269808, 0.2769815146853255, 0.0010446929733416903, 0.2404082070069868, 0.19558811046833757, 0.25388146715517274, 0.18357095919598235, 0.4325857098420409], [-0.2989797758697606, 0.9372993428919655, -0.501402540294328, -0.564019409558753, 0.9485900933564418, 0.058192264560718555, -0.17042382397476466, 0.24406082685374583, 0.5671561172604253, -0.01620519062129666, -0.02961279232361247, 0.17245745825979752, -0.26924270391572824, -0.19208902971383718, 0.1360656255381275, 0.1393156170559533], [0.022365571318673616, -1.2131941782247724, 0.7950615644862378, 0.1050740715718371, -0.5813900721789851, 0.4836368385293008, 0.5422962204937849, -0.3624858764698086, -0.2241641310970424, 0.67274895559568, -0.02752783629059908, -0.19243462109097936, -0.40729326802471255, 0.2920926011353714, -0.4099858469479952, -0.3832961269571443], [0.014799067190900602, -1.1051114194189606, 0.7559178805664736, 0.4992165458424093, -0.18992078579601784, 0.22482831912528647, -1.0448265720725904, -0.45101428389908316, 0.09640576398427277, 0.23913546907096073, -0.2394309252405352, 0.5148075411912454, -0.7860759330153889, 0.006912225977457526, -0.3941332611921401, -0.37582087338688275]], [-0.12548885850169927, -0.2649748754382131, 0.16440152068317138, -0.06466336681037252, 0.2590075511729369, -0.07876991326563829, 0.09820199109214475, 0.10160223735508107, 0.21244051155949775, -0.14411742153813087, -0.09660204990605516, 0.4456225575838185, 0.40543708090328023, -0.08581891969692919, -0.2384095863389546, 0.6467244178911443], [-0.3800009521961304, 1.321834674677671, -0.8924555875202863, -0.5736645615667968, 1.0813363345937181, -0.828362219843507, -1.1438703517516287, 1.1739860717784183, 1.077467534294592, -0.2953914218751653, 0.26278174053717945, 0.6214311949377433, 1.259681658250303, -0.6252386735754297, 0.5056503971054956, 1.1741529473861085], [0.10518616014847275]]};
+const example="age,gender,marital_status,annual_income,loan_amount,credit_score,num_dependents,existing_loans_count,employment_status\n26,Male,Married,70288,6307,512,0,4,Unemployed\n48,Male,Single,129835,43055,649,4,4,Employed\n53,Male,Divorced,70139,38467,746,1,1,Employed\n38,Female,Divorced,64409,24552,346,4,4,Self-employed\n51,Male,Married,139006,29729,675,4,4,Self-employed\n44,Male,Single,58392,6518,375,3,3,Self-employed\n";
+const expected=Object.keys(model.spec).filter(k=>k!=='loan_income_ratio');
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+
+function parseCSV(text) {
+  text=text.replace(/^\uFEFF/,'');
+  const first=text.split(/\r?\n/,1)[0];
+  const separator=first.includes(';')&&!first.includes(',')?';':',';
+  const rows=[]; let record=[], field='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){
+      if(quoted && text[i+1]==='"'){field+='"';i++;}
+      else if(!quoted && field.trim()) throw Error('CSV tırnak biçimi hatalı.');
+      else quoted=!quoted;
+    }else if(!quoted && (ch===separator || ch==='\n' || ch==='\r')){
+      record.push(field.trim());field='';
+      if(ch!==separator){
+        if(ch==='\r'&&text[i+1]==='\n')i++;
+        if(record.some(Boolean)) rows.push(record);
+        record=[];
+      }
+    }else field+=ch;
+  }
+  if(quoted) throw Error('CSV dosyasında kapanmamış tırnak var.');
+  record.push(field.trim());
+  if(record.some(Boolean)) rows.push(record);
+  return rows;
+}
+
+function predictCSV(text){
+  const [heads,...data]=parseCSV(text);
+  if(!heads || !data.length) throw Error('Başlık ve en az bir veri satırı gerekli.');
+  if(new Set(heads).size!==heads.length) throw Error('Tekrarlanan sütun var.');
+  const absent=expected.filter(k=>!heads.includes(k));
+  if(absent.length) throw Error('Eksik sütun: '+absent.join(', '));
+  const [w,b,u,v]=model.weights;
+  return data.map((row,idx)=>{
+    if(row.length!==heads.length) throw Error((idx+2)+'. satırdaki sütun sayısı hatalı.');
+    const sample=Object.fromEntries(heads.map((k,i)=>[k,row[i]]));
+    const inputs=[];
+    for(const [k,s] of Object.entries(model.spec)){
+      if(Array.isArray(s)){
+        const option=s.find(o=>o.toLowerCase()===sample[k].toLowerCase());
+        if(!option) throw Error((idx+2)+'. satırda '+k+' alanı geçersiz.');
+        inputs.push(...s.map(o=>Number(o===option)));
+      }else{
+        const n=k==='loan_income_ratio'?Number(sample.loan_amount)/Number(sample.annual_income):Number(sample[k]);
+        if((k!=='loan_income_ratio'&&!sample[k])||!Number.isFinite(n)||(k==='annual_income'&&n<=0)) throw Error((idx+2)+'. satırda '+k+' alanı geçersiz.');
+        inputs.push((n-s.mean)/s.scale);
+      }
+    }
+    const hidden=b.map((x,j)=>Math.max(0,x+inputs.reduce((a,c,i)=>a+c*w[i][j],0)));
+    const p=1/(1+Math.exp(-Math.min(40,Math.max(-40,dot(hidden,u)+v[0]))));
+    return {label:p>=.5?1:0,p};
+  });
+}
+
+const get=(id)=>document.getElementById(id);
+if(typeof document!=='undefined'){
+  get('schema').textContent=expected.join(', ');
+  function run(text){
+    const status=get('status'), report=get('report'), rows=get('rows');
+    status.className='';report.hidden=true;rows.replaceChildren();
+    try{
+      const results=predictCSV(text);
+      const formatter=new Intl.NumberFormat('tr-TR',{style:'percent',maximumFractionDigits:1});
+      for(const [i,r] of results.entries()){
+        const tr=document.createElement('tr');
+        for(const value of [i+1,r.label?'Onay':'Ret',formatter.format(r.p)]){
+          const td=document.createElement('td');td.textContent=value;tr.append(td);
+        }
+        rows.append(tr);
+      }
+      status.textContent=results.length+' satır işlendi.';report.hidden=false;
+    }catch(error){
+      status.textContent=error.message;status.className='error';
+    }
+  }
+  get('example').addEventListener('click',()=>run(example));
+  get('upload').addEventListener('change',async(event)=>{
+    const file=event.target.files[0];
+    if(file) run(await file.text());
+    event.target.value='';
+  });
+}
+</script></body></html>
