@@ -16,3 +16,5 @@
 Ana test daha önce incelenmişti. Bu ek deneyde yalnızca eğitim ve doğrulama kayıtlarını kullandım. Aynı doğrulama verisi hem eğitim turunu hem genişliği seçmeye yaradığı için seçilen ağın yeni verideki başarısını ayrıca ölçmek gerekir. Ana karşılaştırma ve demo 16 nöronlu ağı kullanıyor.
 
 [60 eğitim](noron_60.csv) ve [özet](noron_ozet.csv). Kaydedilen kayıplar seçilen turdaki ikili çapraz entropilerdir. gap doğrulama kaybından eğitim kaybının çıkarılmasıyla hesaplanır. epoch seçilen turu, stop son eğitim turunu gösterir.
+
+Sonraki adımda [16 ve 64 nöronu aynı test kayıtlarında karşılaştırdım](Test-16-64.md). Bu ek test, yukarıdaki doğrulama tablosundan ayrı raporlandı.

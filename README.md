@@ -32,3 +32,9 @@ python demo_olustur.py
 - Ağ 15 giriş, 16 ReLU nöronu ve bir logit kullanır. Parametreler sıfırdan öğrenilir. Kayıp BCEWithLogitsLoss, güncelleme Adam, öğrenme hızı 0,015 ve ağırlık cezası 0,001. Doğrulama kaybı 45 tur iyileşmeyince en iyi ağırlıklar geri yüklenir. Karar eşiği 0,50.
 - kontrol.py metrikleri scikit-learn ile denetler. Bölme tohumlarını 42–51 arasında değiştirir, ağ başlangıcını sabit tutar. [Ana test tahminleri](test_tahminleri.csv) ve [kayıp eğrisi](egitim_egrisi.csv) 42 numaralı bölmeye aittir.
 - demo_olustur.py geniş ağın ağırlıklarını, ölçekleri ve örnekleri HTML dosyasına gömer. İsteğe bağlı olarak Node.js ile `node demo_kontrol.cjs` komutu altı örneği ve hatalı dosya girişlerini sınar.
+
+## Neden 16 nöron?
+
+[Altı farklı genişlikte 60 eğitim](Gizli-Noron-Deneyi.md) sonucunda 64 nöron en yüksek ortalama doğrulama makro F1’ini verdi. [16 ve 64 nöronun ek testinde](Test-16-64.md) aynı 10 başlangıçta ortalama test makro F1’i sırasıyla 0,877 ve 0,871 oldu. Başlangıç 42 ile iki ağ da 136 doğru tahmin yaptı. Demoda 273 parametreli 16 nöronlu ağı korudum. Test kayıtları daha önce incelendiği için bu sonuç bağımsız bir doğrulama sayılmaz.
+
+Aynı dizinde önce `python noron_deneyi.py`, ardından `python test_64.py` çalıştırın. [20 koşunun sonuçları](test_16_64.csv) ve [başlangıç 42 için tahminler](tahmin_16_64.csv) ayrı dosyalarda. Bu deneylerde veri bölmesi sabit, ağırlık başlangıçları değişiyor.
